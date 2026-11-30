@@ -27,6 +27,9 @@ parameters:
   app_db_sslrootcert_default: ''
   keycloak.url: '%env(KEYCLOAK_URL)%'
   keycloak.realm: '%env(KEYCLOAK_REALM)%'
+  # public address of Keycloak, as in the issuer of the tokens (falls back to KEYCLOAK_URL, like the authentication code)
+  keycloak.url_fallback: '%env(KEYCLOAK_URL)%'
+  keycloak.issuer_url: '%env(default:keycloak.url_fallback:KEYCLOAK_ISSUER_URL)%'
   keycloak.client_id: '%env(KEYCLOAK_CLIENT_ID)%'
   keycloak.client_secret: '%env(KEYCLOAK_SECRET)%'
 services:
