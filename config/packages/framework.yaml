@@ -1,0 +1,26 @@
+# see https://symfony.com/doc/current/reference/configuration/framework.html
+framework:
+    http_client:
+       default_options:
+            verify_peer: true
+            verify_host: true
+    secret: '%env(APP_SECRET)%'
+    #csrf_protection: true
+
+    # Note that the session will be started ONLY if you read or write from it.
+    session:
+        handler_id: null
+        cookie_secure: auto    # HTTPS only in production
+        cookie_httponly: true  # No JavaScript access
+        cookie_samesite: lax   # CSRF protection
+        gc_maxlifetime: 3600   # 1 hour session timeout
+        cookie_lifetime: 0     # Session cookie (expires on browser close)
+        name: FEGA_SESSION     # Custom name
+    #esi: true
+    #fragments: true
+
+when@test:
+    framework:
+        test: true
+        session:
+            storage_factory_id: session.storage.factory.mock_file
