@@ -221,16 +221,21 @@ class DatasetController extends ResourceController
             unset($dataset['study_public_id']);
             $dataset['nb_files'] = count($dataset['files']);
             unset($dataset['files']);
+            // The lists are named after the type of the dataset: molecularrun_public_ids and
+            // molecularanalysis_public_ids, or imagerun_public_ids and imageanalysis_public_ids.
             $nb_runs = 0;
+            $nb_analyses = 0;
             foreach($dataset as $k => $v){
-                if (strpos($k,'run_public_ids') !== false){
-                    $nb_runs += count($v);
+                if (str_ends_with($k, 'run_public_ids')){
+                    $nb_runs += is_array($v) ? count($v) : 0;
+                    unset($dataset[$k]);
+                } elseif (str_ends_with($k, 'analysis_public_ids')){
+                    $nb_analyses += is_array($v) ? count($v) : 0;
                     unset($dataset[$k]);
                 }
             }
             $dataset['nb_runs'] = $nb_runs;
-            $dataset['nb_analyses'] = count($dataset['analysis_public_ids']);
-            unset($dataset['analysis_public_ids']);
+            $dataset['nb_analyses'] = $nb_analyses;
         }
 
         if (isset($dataset['policy_id'])) {
