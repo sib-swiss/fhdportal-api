@@ -7,8 +7,11 @@ use OpenApi\Attributes as OA;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use App\Service\Resource\DatasetMetadataExportService;
 use App\Service\Utility\GeneralHelperService;
 #[Route('/api')]
 class DatasetController extends ResourceController
@@ -276,6 +279,47 @@ class DatasetController extends ResourceController
 
         $filepath = $this->resourceExport->downloadSubmission($auth, $study_id, $project_dir, $raw_dataset_id);
         return new BinaryFileResponse($filepath);
+    }
+
+    #[Route('/datasets/{dataset_id}/metadata', name: 'download_dataset_metadata', methods: ['GET'])]
+    #[OA\Get(
+        path: '/api/datasets/{dataset_id}/metadata',
+        summary: 'Download the metadata of a dataset (TSV files in a ZIP archive)',
+        description: 'The study, the dataset and its samples, experiments, runs, analyses and files, one TSV file per type of resource. Reserved to the users whose request for the dataset was approved.',
+        tags: ['Datasets'],
+        parameters: [
+            new OA\Parameter(name: 'dataset_id', in: 'path', required: true, schema: new OA\Schema(type: 'string')),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'ZIP archive of TSV files',
+                content: new OA\MediaType(mediaType: 'application/zip', schema: new OA\Schema(type: 'string', format: 'binary'))
+            ),
+            new OA\Response(response: 401, description: 'Not logged in'),
+            new OA\Response(response: 403, description: 'No approved request for this dataset'),
+            new OA\Response(response: 404, description: 'Dataset not found'),
+        ]
+    )]
+    public function downloadDatasetMetadata(Keycloak $auth, DatasetMetadataExportService $export, string $dataset_id): Response
+    {
+        if ($auth->isGuest()) {
+            return new JsonResponse('Unauthorized', 401);
+        }
+        $dataset = $export->findDataset($dataset_id);
+        if (!$dataset) {
+            return new JsonResponse('Unknown dataset', 404);
+        }
+        $user = $auth->getDetails();
+        if (!$this->datasetRequest->hasApprovedRequest((int) $user['id'], $dataset['id'])) {
+            return new JsonResponse('Your request for this dataset has not been approved', 403);
+        }
+
+        $response = new BinaryFileResponse($export->build($dataset), 200, ['Content-Type' => 'application/zip']);
+        $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $dataset['public_id'] . '-metadata.zip');
+        $response->deleteFileAfterSend(true);
+
+        return $response;
     }
 
     #[Route('/submissions/{study_id}/datasets', name: 'post_dataset', methods: ['POST'])]

@@ -275,6 +275,19 @@ class DatasetRequestService
         return !$this->db->queryFirstField("SELECT id FROM dataset_requests WHERE properties->>'dac_request_id' = %s", $dacRequestId);
     }
 
+    /**
+     * Has this user a request for the dataset that the DAC has approved (and that was not revoked since)?
+     * The user may then download the metadata of the dataset.
+     */
+    public function hasApprovedRequest(int $userId, string $datasetResourceId): bool
+    {
+        return (bool) $this->db->queryFirstField(
+            "SELECT id FROM dataset_requests WHERE user_id = %i AND dataset_id = %s AND status_type = 'APR' LIMIT 1",
+            $userId,
+            $datasetResourceId
+        );
+    }
+
     public function updateRequestStatusByDacId(string $dacRequestId, string $status): void
     {
         $this->db->query(
